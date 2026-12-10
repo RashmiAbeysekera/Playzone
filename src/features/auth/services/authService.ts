@@ -162,12 +162,20 @@ export async function fetchCurrentUser(accessToken: string): Promise<AuthUser> {
     },
   });
 
-  if (response.status === 401 || response.status === 403) {
-    throw new SessionExpiredError();
-  }
-
   if (!response.ok) {
     const message = await parseErrorMessage(response, 'Unable to restore your session.');
+    const normalized = message.toLowerCase();
+    if (
+      response.status === 400 ||
+      response.status === 401 ||
+      response.status === 403 ||
+      normalized.includes('token') ||
+      normalized.includes('signature') ||
+      normalized.includes('jwt') ||
+      normalized.includes('expired')
+    ) {
+      throw new SessionExpiredError(message);
+    }
     throw new Error(message);
   }
 
