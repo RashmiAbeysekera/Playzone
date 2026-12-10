@@ -41,7 +41,7 @@ function HomeStackNavigator() {
       <HomeStack.Screen
         name="HomeMain"
         component={HomeScreen}
-        options={{ title: 'PLAYZONE' }}
+        options={{ headerShown: false }}
       />
       <HomeStack.Screen
         name="TeamDetails"
