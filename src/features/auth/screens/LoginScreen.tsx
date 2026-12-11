@@ -7,9 +7,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { AppButton } from '../../../components/AppButton';
 import { ErrorMessage } from '../../../components/ErrorMessage';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
-import { colors } from '../../../theme/colors';
-import { radii, spacing } from '../../../theme/spacing';
-import { typography } from '../../../theme/typography';
+import { useTheme } from '../../../theme/ThemeProvider';
 import type { AuthStackScreenProps } from '../../../types/navigation';
 import { clearAuthError, loginUser } from '../authSlice';
 import { loginSchema, type LoginFormValues } from '../authValidation';
@@ -18,12 +16,13 @@ import { AuthScreenContainer } from '../components/AuthScreenContainer';
 
 /**
  * Login screen backed by DummyJSON authentication.
- * Validates inputs via Zod + React Hook Form and dispatches loginUser to store
- * the resulting access token securely in Expo SecureStore.
+ * Automatically adapts to the user's persisted dark/light theme.
  */
 export function LoginScreen({ navigation, route }: AuthStackScreenProps<'Login'>) {
   const dispatch = useAppDispatch();
   const { isLoading, error } = useAppSelector((state) => state.auth);
+  const { theme } = useTheme();
+  const { colors, radii, spacing, typography } = theme;
 
   const prefilledEmail = route.params?.prefilledEmail ?? '';
   const registrationSuccess = route.params?.registrationSuccess ?? false;
@@ -64,7 +63,9 @@ export function LoginScreen({ navigation, route }: AuthStackScreenProps<'Login'>
       subtitle="Sign in with your email and password to access PLAYZONE."
       footer={
         <View style={styles.footerRow}>
-          <Text style={styles.footerText}>New to PLAYZONE?</Text>
+          <Text style={[typography.bodySmall, { color: colors.textSecondary }]}>
+            New to PLAYZONE?
+          </Text>
           <AppButton
             title="Create an account"
             variant="ghost"
@@ -75,9 +76,21 @@ export function LoginScreen({ navigation, route }: AuthStackScreenProps<'Login'>
       }
     >
       {registrationSuccess ? (
-        <View style={styles.infoBanner} accessibilityRole="text">
-          <Feather name="check-circle" size={18} color={colors.success} style={styles.infoIcon} />
-          <Text style={styles.infoText}>
+        <View
+          style={[
+            styles.infoBanner,
+            {
+              backgroundColor: colors.accentMuted,
+              borderColor: colors.accent,
+              borderRadius: radii.md,
+              padding: spacing.md,
+              gap: spacing.sm,
+            },
+          ]}
+          accessibilityRole="text"
+        >
+          <Feather name="check-circle" size={18} color={colors.accent} style={styles.infoIcon} />
+          <Text style={[typography.caption, styles.infoText, { color: colors.text }]}>
             Simulated registration succeeded. Note: DummyJSON does not persist new users, so sign
             in with an existing DummyJSON user email.
           </Text>
@@ -119,7 +132,7 @@ export function LoginScreen({ navigation, route }: AuthStackScreenProps<'Login'>
         leftIcon="log-in"
         loading={isLoading}
         onPress={handleSubmit(onSubmit)}
-        style={styles.submitButton}
+        style={{ marginTop: spacing.xs }}
       />
     </AuthScreenContainer>
   );
@@ -129,32 +142,18 @@ const styles = StyleSheet.create({
   infoBanner: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    backgroundColor: colors.successSurface,
     borderWidth: 1,
-    borderColor: colors.success,
-    borderRadius: radii.md,
-    padding: spacing.md,
-    gap: spacing.sm,
   },
   infoIcon: {
     marginTop: 2,
   },
   infoText: {
     flex: 1,
-    ...typography.caption,
-    color: colors.text,
-  },
-  submitButton: {
-    marginTop: spacing.xs,
   },
   footerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     flexWrap: 'wrap',
-  },
-  footerText: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
   },
 });

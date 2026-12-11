@@ -1,9 +1,7 @@
 import React, { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors } from '../../../theme/colors';
-import { radii, spacing } from '../../../theme/spacing';
-import { typography } from '../../../theme/typography';
+import { useTheme } from '../../../theme/ThemeProvider';
 import type { Player } from '../sportsTypes';
 import { RemoteBadgeImage } from './RemoteBadgeImage';
 
@@ -16,11 +14,25 @@ export interface PlayerCardProps {
  * and optional jersey number.
  */
 export const PlayerCard = memo(function PlayerCard({ player }: PlayerCardProps) {
+  const { theme } = useTheme();
+  const { colors, radii, spacing, typography } = theme;
   const avatarUri = player.cutoutUrl ?? player.thumbUrl;
   const metaParts = [player.position, player.nationality].filter(Boolean);
 
   return (
-    <View style={styles.card}>
+    <View
+      style={[
+        styles.card,
+        {
+          gap: spacing.md,
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+          borderRadius: radii.md,
+          paddingHorizontal: spacing.md,
+          paddingVertical: spacing.md,
+        },
+      ]}
+    >
       <RemoteBadgeImage
         uri={avatarUri}
         size={46}
@@ -28,16 +40,29 @@ export const PlayerCard = memo(function PlayerCard({ player }: PlayerCardProps) 
         circular
       />
       <View style={styles.info}>
-        <Text numberOfLines={1} style={styles.name}>
+        <Text numberOfLines={1} style={[typography.label, { color: colors.text }]}>
           {player.name}
         </Text>
-        <Text numberOfLines={1} style={styles.meta}>
+        <Text numberOfLines={1} style={[typography.caption, { color: colors.textSecondary }]}>
           {metaParts.length > 0 ? metaParts.join(' · ') : 'Squad member'}
         </Text>
       </View>
       {player.jerseyNumber ? (
-        <View style={styles.numberBadge}>
-          <Text style={styles.numberText}>#{player.jerseyNumber}</Text>
+        <View
+          style={[
+            styles.numberBadge,
+            {
+              backgroundColor: colors.accentMuted,
+              borderColor: colors.accent,
+              borderRadius: radii.pill,
+              paddingHorizontal: spacing.sm,
+              paddingVertical: spacing.xs,
+            },
+          ]}
+        >
+          <Text style={[typography.caption, { color: colors.text }]}>
+            #{player.jerseyNumber}
+          </Text>
         </View>
       ) : null}
     </View>
@@ -48,36 +73,13 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
   },
   info: {
     flex: 1,
     gap: 2,
   },
-  name: {
-    ...typography.label,
-    color: colors.text,
-  },
-  meta: {
-    ...typography.caption,
-    color: colors.textSecondary,
-  },
   numberBadge: {
-    backgroundColor: colors.accentMuted,
     borderWidth: 1,
-    borderColor: colors.accent,
-    borderRadius: radii.pill,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-  },
-  numberText: {
-    ...typography.caption,
-    color: colors.text,
   },
 });

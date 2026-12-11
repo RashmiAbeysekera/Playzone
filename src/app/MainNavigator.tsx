@@ -2,14 +2,13 @@ import Feather from '@expo/vector-icons/Feather';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { ComponentProps } from 'react';
-import React from 'react';
+import React, { useMemo } from 'react';
 
 import { FavouritesScreen } from '../features/favourites/screens/FavouritesScreen';
 import { ProfileScreen } from '../features/settings/screens/ProfileScreen';
 import { HomeScreen } from '../features/sports/screens/HomeScreen';
 import { TeamDetailsScreen } from '../features/sports/screens/TeamDetailsScreen';
-import { colors } from '../theme/colors';
-import { typography } from '../theme/typography';
+import { useTheme } from '../theme/ThemeProvider';
 import type { HomeStackParamList, MainTabParamList } from '../types/navigation';
 
 type FeatherIconName = ComponentProps<typeof Feather>['name'];
@@ -23,19 +22,17 @@ const TAB_ICONS: Record<keyof MainTabParamList, FeatherIconName> = {
   ProfileTab: 'user',
 };
 
-const sharedHeaderOptions = {
-  headerStyle: { backgroundColor: colors.surface },
-  headerTintColor: colors.text,
-  headerTitleStyle: { ...typography.subheading, color: colors.text },
-  headerShadowVisible: false,
-};
-
 function HomeStackNavigator() {
+  const { theme } = useTheme();
+
   return (
     <HomeStack.Navigator
       screenOptions={{
-        ...sharedHeaderOptions,
-        contentStyle: { backgroundColor: colors.background },
+        headerStyle: { backgroundColor: theme.colors.surface },
+        headerTintColor: theme.colors.text,
+        headerTitleStyle: { ...theme.typography.subheading, color: theme.colors.text },
+        headerShadowVisible: false,
+        contentStyle: { backgroundColor: theme.colors.background },
       }}
     >
       <HomeStack.Screen
@@ -54,25 +51,37 @@ function HomeStackNavigator() {
 
 /**
  * Authenticated application shell with bottom tabs (Home, Favourites, Profile)
- * and a nested Home -> TeamDetails native stack.
+ * and a nested Home -> TeamDetails native stack, dynamically styled via ThemeProvider.
  */
 export function MainNavigator() {
+  const { theme } = useTheme();
+
+  const sharedHeaderOptions = useMemo(
+    () => ({
+      headerStyle: { backgroundColor: theme.colors.surface },
+      headerTintColor: theme.colors.text,
+      headerTitleStyle: { ...theme.typography.subheading, color: theme.colors.text },
+      headerShadowVisible: false,
+    }),
+    [theme]
+  );
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
         ...sharedHeaderOptions,
-        tabBarActiveTintColor: colors.accent,
-        tabBarInactiveTintColor: colors.textSecondary,
+        tabBarActiveTintColor: theme.colors.accent,
+        tabBarInactiveTintColor: theme.colors.textSecondary,
         tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
+          backgroundColor: theme.colors.surface,
+          borderTopColor: theme.colors.border,
           borderTopWidth: 1,
           minHeight: 60,
           paddingBottom: 6,
           paddingTop: 6,
         },
         tabBarLabelStyle: {
-          ...typography.caption,
+          ...theme.typography.caption,
         },
         tabBarIcon: ({ color, size }) => (
           <Feather name={TAB_ICONS[route.name]} size={size} color={color} />

@@ -3,8 +3,7 @@ import type { ComponentProps } from 'react';
 import React, { useState } from 'react';
 import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors } from '../../../theme/colors';
-import { radii } from '../../../theme/spacing';
+import { useTheme } from '../../../theme/ThemeProvider';
 
 type FeatherIconName = ComponentProps<typeof Feather>['name'];
 
@@ -27,6 +26,8 @@ export function RemoteBadgeImage({
   circular = false,
   style,
 }: RemoteBadgeImageProps) {
+  const { theme } = useTheme();
+  const { colors, radii } = theme;
   const [failedUri, setFailedUri] = useState<string | null>(null);
 
   const borderRadius = circular ? radii.pill : radii.md;
@@ -40,6 +41,8 @@ export function RemoteBadgeImage({
           width: size,
           height: size,
           borderRadius,
+          backgroundColor: colors.elevatedSurface,
+          borderColor: colors.border,
         },
         style,
       ]}
@@ -64,9 +67,7 @@ export function RemoteBadgeImage({
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
-    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',

@@ -18,9 +18,7 @@ import { LoadingIndicator } from '../../../components/LoadingIndicator';
 import { OfflineBanner } from '../../../components/OfflineBanner';
 import { SectionHeader } from '../../../components/SectionHeader';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
-import { colors } from '../../../theme/colors';
-import { radii, spacing } from '../../../theme/spacing';
-import { typography } from '../../../theme/typography';
+import { useTheme } from '../../../theme/ThemeProvider';
 import type { HomeStackScreenProps } from '../../../types/navigation';
 import {
   selectIsTeamFavourite,
@@ -43,20 +41,36 @@ interface FactItemProps {
 }
 
 function FactItem({ icon, label, value }: FactItemProps) {
+  const { theme } = useTheme();
+  const { colors, radii, spacing, typography } = theme;
+
   return (
-    <View style={styles.factCard}>
-      <View style={styles.factHeader}>
+    <View
+      style={[
+        styles.factCard,
+        {
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+          borderRadius: radii.md,
+          padding: spacing.base,
+          gap: spacing.xs,
+        },
+      ]}
+    >
+      <View style={[styles.factHeader, { gap: spacing.xs }]}>
         <Feather name={icon} size={14} color={colors.accent} />
-        <Text style={styles.factLabel}>{label}</Text>
+        <Text style={[typography.caption, { color: colors.textSecondary }]}>
+          {label}
+        </Text>
       </View>
-      <Text style={styles.factValue}>{value}</Text>
+      <Text style={[typography.label, { color: colors.text }]}>{value}</Text>
     </View>
   );
 }
 
 /**
- * Team details screen backed by RTK Query + Redux offline cache + persisted favourites.
- * Receives strictly `teamId` via route parameters.
+ * Team details screen backed by RTK Query, offline cache, persisted favourites,
+ * and dynamic theme tokens.
  */
 export function TeamDetailsScreen({
   route,
@@ -64,6 +78,8 @@ export function TeamDetailsScreen({
 }: HomeStackScreenProps<'TeamDetails'>) {
   const { teamId } = route.params;
   const dispatch = useAppDispatch();
+  const { theme } = useTheme();
+  const { colors, radii, spacing, typography } = theme;
   const [failedBannerUri, setFailedBannerUri] = useState<string | null>(null);
 
   const isFavourite = useAppSelector((state) => selectIsTeamFavourite(state, teamId));
@@ -184,9 +200,12 @@ export function TeamDetailsScreen({
 
   if (!team) {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+      <SafeAreaView
+        style={[styles.safeArea, { backgroundColor: colors.background }]}
+        edges={['bottom']}
+      >
         <OfflineBanner />
-        <View style={styles.emptyWrapper}>
+        <View style={[styles.emptyWrapper, { padding: spacing.xl }]}>
           <EmptyState
             icon={isOffline ? 'wifi-off' : 'shield'}
             title={isOffline ? 'Team not cached offline' : 'Team not found'}
@@ -212,10 +231,17 @@ export function TeamDetailsScreen({
     : 'Not specified';
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: colors.background }]}
+      edges={['bottom']}
+    >
       <OfflineBanner />
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={{
+          padding: spacing.xl,
+          gap: spacing.lg,
+          paddingBottom: spacing.xxxl,
+        }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -231,15 +257,41 @@ export function TeamDetailsScreen({
             source={{ uri: team.bannerUrl }}
             onError={() => setFailedBannerUri(team.bannerUrl)}
             resizeMode="cover"
-            style={styles.banner}
+            style={[
+              styles.banner,
+              {
+                borderRadius: radii.lg,
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+              },
+            ]}
           />
         ) : null}
 
-        <View style={styles.heroCard}>
+        <View
+          style={[
+            styles.heroCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              borderRadius: radii.lg,
+              padding: spacing.xl,
+              gap: spacing.md,
+            },
+          ]}
+        >
           <RemoteBadgeImage uri={imageUri} size={88} fallbackIcon="shield" />
-          <View style={styles.heroText}>
-            <Text style={styles.teamName}>{team.name}</Text>
-            <Text style={styles.teamSubtitle}>
+          <View style={[styles.heroText, { gap: spacing.xs }]}>
+            <Text style={[typography.heading, styles.centeredText, { color: colors.text }]}>
+              {team.name}
+            </Text>
+            <Text
+              style={[
+                typography.bodySmall,
+                styles.centeredText,
+                { color: colors.textSecondary },
+              ]}
+            >
               {[team.shortName, formedLine].filter(Boolean).join(' · ') || team.league}
             </Text>
           </View>
@@ -253,21 +305,37 @@ export function TeamDetailsScreen({
           />
         </View>
 
-        <View style={styles.factsGrid}>
+        <View style={[styles.factsGrid, { gap: spacing.md }]}>
           <FactItem icon="globe" label="Country" value={team.country} />
           <FactItem icon="activity" label="Sport" value={team.sport} />
           <FactItem icon="award" label="League" value={team.league} />
           <FactItem icon="map-pin" label="Stadium" value={stadiumDisplay} />
         </View>
 
-        <View style={styles.sectionCard}>
+        <View
+          style={[
+            styles.sectionCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              borderRadius: radii.lg,
+              padding: spacing.xl,
+              gap: spacing.md,
+            },
+          ]}
+        >
           <SectionHeader title="Club Overview" />
-          <Text style={styles.description}>
+          <Text
+            style={[
+              typography.bodySmall,
+              { color: colors.textSecondary, lineHeight: 22 },
+            ]}
+          >
             {team.description ?? 'No club description is available from TheSportsDB.'}
           </Text>
         </View>
 
-        <View style={styles.playersSection}>
+        <View style={{ gap: spacing.md }}>
           <SectionHeader
             title="Squad & Key Personnel"
             subtitle={
@@ -298,7 +366,7 @@ export function TeamDetailsScreen({
               }
             />
           ) : (
-            <View style={styles.playerList}>
+            <View style={{ gap: spacing.sm }}>
               {players.map((player) => (
                 <PlayerCard key={player.id} player={player} />
               ))}
@@ -313,47 +381,24 @@ export function TeamDetailsScreen({
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   emptyWrapper: {
     flex: 1,
-    padding: spacing.xl,
     justifyContent: 'center',
-  },
-  scrollContent: {
-    padding: spacing.xl,
-    gap: spacing.lg,
-    paddingBottom: spacing.xxxl,
   },
   banner: {
     width: '100%',
     height: 120,
-    borderRadius: radii.lg,
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
   },
   heroCard: {
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
-    padding: spacing.xl,
     alignItems: 'center',
-    gap: spacing.md,
   },
   heroText: {
     alignItems: 'center',
-    gap: spacing.xs,
   },
-  teamName: {
-    ...typography.heading,
-    color: colors.text,
-    textAlign: 'center',
-  },
-  teamSubtitle: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
+  centeredText: {
     textAlign: 'center',
   },
   favouriteButton: {
@@ -362,49 +407,18 @@ const styles = StyleSheet.create({
   factsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.md,
   },
   factCard: {
     flexGrow: 1,
     flexBasis: '45%',
     minWidth: 140,
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    padding: spacing.base,
-    gap: spacing.xs,
   },
   factHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
-  },
-  factLabel: {
-    ...typography.caption,
-    color: colors.textSecondary,
-  },
-  factValue: {
-    ...typography.label,
-    color: colors.text,
   },
   sectionCard: {
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
-    padding: spacing.xl,
-    gap: spacing.md,
-  },
-  description: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
-    lineHeight: 22,
-  },
-  playersSection: {
-    gap: spacing.md,
-  },
-  playerList: {
-    gap: spacing.sm,
   },
 });

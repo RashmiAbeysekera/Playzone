@@ -2,9 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import React, { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors } from '../../../theme/colors';
-import { layout, radii, spacing } from '../../../theme/spacing';
-import { typography } from '../../../theme/typography';
+import { useTheme } from '../../../theme/ThemeProvider';
 import type { Team } from '../sportsTypes';
 import { RemoteBadgeImage } from './RemoteBadgeImage';
 
@@ -16,7 +14,7 @@ export interface TeamCardProps {
 }
 
 /**
- * Sports team discovery card displaying logo, name, country, and Day 3 favourite hook.
+ * Sports team discovery card displaying logo, name, country, and persisted favourite toggle.
  * Navigates using only the team ID.
  */
 export const TeamCard = memo(function TeamCard({
@@ -25,6 +23,8 @@ export const TeamCard = memo(function TeamCard({
   isFavourite = false,
   onToggleFavourite,
 }: TeamCardProps) {
+  const { theme } = useTheme();
+  const { colors, layout, radii, spacing, typography } = theme;
   const imageUri = team.badgeUrl ?? team.logoUrl;
   const secondaryLine = team.stadium
     ? `${team.country} · ${team.stadium}`
@@ -35,18 +35,28 @@ export const TeamCard = memo(function TeamCard({
       onPress={() => onPress(team.id)}
       accessibilityRole="button"
       accessibilityLabel={`Open details for ${team.name}`}
-      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+      style={({ pressed }) => [
+        styles.card,
+        {
+          gap: spacing.md,
+          backgroundColor: pressed ? colors.elevatedSurface : colors.surface,
+          borderColor: colors.border,
+          borderRadius: radii.lg,
+          paddingHorizontal: spacing.base,
+          paddingVertical: spacing.md,
+        },
+      ]}
     >
       <RemoteBadgeImage uri={imageUri} size={52} fallbackIcon="shield" />
 
       <View style={styles.info}>
-        <Text numberOfLines={1} style={styles.name}>
+        <Text numberOfLines={1} style={[typography.subheading, { color: colors.text }]}>
           {team.name}
         </Text>
-        <Text numberOfLines={1} style={styles.meta}>
+        <Text numberOfLines={1} style={[typography.bodySmall, { color: colors.textSecondary }]}>
           {secondaryLine}
         </Text>
-        <Text numberOfLines={1} style={styles.league}>
+        <Text numberOfLines={1} style={[typography.caption, { color: colors.textSecondary }]}>
           {team.league}
         </Text>
       </View>
@@ -58,12 +68,22 @@ export const TeamCard = memo(function TeamCard({
             onToggleFavourite(team);
           }}
           accessibilityRole="button"
+          accessibilityState={{ selected: isFavourite }}
           accessibilityLabel={
             isFavourite
               ? `Remove ${team.name} from favourites`
-              : `Favourite ${team.name} (persistence in Day 3)`
+              : `Add ${team.name} to favourites`
           }
-          style={({ pressed }) => [styles.favouriteButton, pressed && styles.cardPressed]}
+          style={({ pressed }) => [
+            styles.favouriteButton,
+            {
+              width: layout.minTouchTarget,
+              height: layout.minTouchTarget,
+              borderRadius: radii.pill,
+              backgroundColor: isFavourite ? colors.accentMuted : 'transparent',
+              opacity: pressed ? 0.75 : 1,
+            },
+          ]}
         >
           <Feather
             name="heart"
@@ -83,38 +103,14 @@ const styles = StyleSheet.create({
     minHeight: 76,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
-    paddingHorizontal: spacing.base,
-    paddingVertical: spacing.md,
-  },
-  cardPressed: {
-    backgroundColor: colors.surfaceElevated,
   },
   info: {
     flex: 1,
     gap: 2,
   },
-  name: {
-    ...typography.subheading,
-    color: colors.text,
-  },
-  meta: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
-  },
-  league: {
-    ...typography.caption,
-    color: colors.textSecondary,
-  },
   favouriteButton: {
-    width: layout.minTouchTarget,
-    height: layout.minTouchTarget,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radii.pill,
   },
 });

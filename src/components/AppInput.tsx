@@ -9,9 +9,7 @@ import {
   type TextInputProps,
 } from 'react-native';
 
-import { colors } from '../theme/colors';
-import { layout, radii, spacing } from '../theme/spacing';
-import { typography } from '../theme/typography';
+import { useTheme } from '../theme/ThemeProvider';
 
 export type AppInputIconName = ComponentProps<typeof Feather>['name'];
 
@@ -36,6 +34,8 @@ export function AppInput({
   onBlur,
   ...rest
 }: AppInputProps) {
+  const { theme } = useTheme();
+  const { colors, layout, radii, spacing, typography } = theme;
   const [isFocused, setIsFocused] = useState(false);
 
   const borderColor = error
@@ -45,15 +45,27 @@ export function AppInput({
       : colors.border;
 
   return (
-    <View style={styles.wrapper}>
-      <Text style={styles.label}>{label}</Text>
-      <View style={[styles.inputContainer, { borderColor }]}>
+    <View style={{ gap: spacing.xs }}>
+      <Text style={[typography.label, { color: colors.text }]}>{label}</Text>
+      <View
+        style={[
+          styles.inputContainer,
+          {
+            minHeight: layout.minTouchTarget,
+            backgroundColor: colors.elevatedSurface,
+            borderColor,
+            borderRadius: radii.md,
+            paddingLeft: spacing.md,
+            paddingRight: spacing.xs,
+          },
+        ]}
+      >
         {leftIcon ? (
           <Feather
             name={leftIcon}
             size={18}
             color={error ? colors.error : isFocused ? colors.text : colors.textSecondary}
-            style={styles.leftIcon}
+            style={{ marginRight: spacing.sm }}
           />
         ) : null}
         <TextInput
@@ -67,13 +79,23 @@ export function AppInput({
             setIsFocused(false);
             onBlur?.(event);
           }}
-          style={[styles.input, style]}
+          style={[
+            styles.input,
+            typography.body,
+            {
+              minHeight: layout.minTouchTarget,
+              color: colors.text,
+              paddingVertical: spacing.sm,
+              paddingRight: spacing.sm,
+            },
+            style,
+          ]}
           {...rest}
         />
         {rightElement ? <View style={styles.rightElement}>{rightElement}</View> : null}
       </View>
       {error ? (
-        <Text style={styles.errorText} accessibilityRole="alert">
+        <Text style={[typography.caption, { color: colors.error, marginTop: 2 }]} accessibilityRole="alert">
           {error}
         </Text>
       ) : null}
@@ -82,41 +104,16 @@ export function AppInput({
 }
 
 const styles = StyleSheet.create({
-  wrapper: {
-    gap: spacing.xs,
-  },
-  label: {
-    ...typography.label,
-    color: colors.text,
-  },
   inputContainer: {
-    minHeight: layout.minTouchTarget,
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderRadius: radii.md,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingLeft: spacing.md,
-    paddingRight: spacing.xs,
-  },
-  leftIcon: {
-    marginRight: spacing.sm,
   },
   input: {
     flex: 1,
-    minHeight: layout.minTouchTarget,
-    ...typography.body,
-    color: colors.text,
-    paddingVertical: spacing.sm,
-    paddingRight: spacing.sm,
   },
   rightElement: {
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  errorText: {
-    ...typography.caption,
-    color: colors.error,
-    marginTop: 2,
   },
 });

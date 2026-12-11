@@ -6,6 +6,11 @@ import favouritesReducer, {
   toggleFavouriteTeam,
 } from '../features/favourites/favouritesSlice';
 import { savePersistedFavourites } from '../features/favourites/favouritesStorage';
+import themeReducer, {
+  setThemeMode,
+  toggleThemeMode,
+} from '../features/settings/themeSlice';
+import { savePersistedTheme } from '../features/settings/themeStorage';
 import offlineReducer from '../features/sports/offlineSlice';
 import { sportsApi } from '../features/sports/sportsApi';
 import {
@@ -93,6 +98,14 @@ persistenceMiddleware.startListening({
   },
 });
 
+persistenceMiddleware.startListening({
+  matcher: isAnyOf(setThemeMode, toggleThemeMode),
+  effect: async (_action, listenerApi) => {
+    const state = listenerApi.getState() as RootState;
+    await savePersistedTheme(state.theme.mode);
+  },
+});
+
 /**
  * Central Redux store for PLAYZONE.
  */
@@ -101,6 +114,7 @@ export const store = configureStore({
     auth: authReducer,
     favourites: favouritesReducer,
     offline: offlineReducer,
+    theme: themeReducer,
     [sportsApi.reducerPath]: sportsApi.reducer,
   },
   middleware: (getDefaultMiddleware) =>

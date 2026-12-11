@@ -2,7 +2,6 @@ import Feather from '@expo/vector-icons/Feather';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -11,6 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppButton } from '../../../components/AppButton';
+import { AppHeader } from '../../../components/AppHeader';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorView } from '../../../components/ErrorView';
 import { LoadingIndicator } from '../../../components/LoadingIndicator';
@@ -18,9 +18,7 @@ import { OfflineBanner } from '../../../components/OfflineBanner';
 import { SearchBar } from '../../../components/SearchBar';
 import { SectionHeader } from '../../../components/SectionHeader';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
-import { colors } from '../../../theme/colors';
-import { layout, radii, spacing } from '../../../theme/spacing';
-import { typography } from '../../../theme/typography';
+import { useTheme } from '../../../theme/ThemeProvider';
 import type { HomeStackScreenProps } from '../../../types/navigation';
 import {
   selectFavouriteIds,
@@ -56,10 +54,13 @@ function formatCacheTimestamp(timestamp: number | null | undefined): string | nu
 
 /**
  * Offline-first sports discovery dashboard powered by TheSportsDB, RTK Query,
- * NetInfo, and AsyncStorage caching.
+ * NetInfo, AsyncStorage caching, and dynamic theme tokens.
  */
 export function HomeScreen({ navigation }: HomeStackScreenProps<'HomeMain'>) {
   const dispatch = useAppDispatch();
+  const { theme } = useTheme();
+  const { colors, radii, spacing, typography } = theme;
+
   const user = useAppSelector((state) => state.auth.user);
   const favouriteIds = useAppSelector(selectFavouriteIds);
   const {
@@ -293,15 +294,23 @@ export function HomeScreen({ navigation }: HomeStackScreenProps<'HomeMain'>) {
       : `${filteredTeams.length} ${filteredTeams.length === 1 ? 'team' : 'teams'}`;
 
   const listHeader = (
-    <View style={styles.headerSections}>
-      <View style={styles.discoveryIntro}>
-        <Text style={styles.discoveryTitle}>Discover Sports</Text>
-        <Text style={styles.discoverySubtitle}>
+    <View
+      style={{
+        paddingTop: spacing.lg,
+        paddingBottom: spacing.md,
+        gap: spacing.lg,
+      }}
+    >
+      <View style={{ gap: spacing.xs }}>
+        <Text style={[typography.heading, { color: colors.text }]}>
+          Discover Sports
+        </Text>
+        <Text style={[typography.bodySmall, { color: colors.textSecondary }]}>
           Browse leagues, filter teams, and save favourites for instant offline access.
         </Text>
       </View>
 
-      <View style={styles.searchGroup}>
+      <View style={{ gap: spacing.sm }}>
         <SearchBar
           value={searchQuery}
           onChangeText={handleSearchChange}
@@ -319,22 +328,48 @@ export function HomeScreen({ navigation }: HomeStackScreenProps<'HomeMain'>) {
       </View>
 
       {activeOfflineNotice ? (
-        <View style={styles.noticeBanner}>
-          <Feather name="info" size={16} color={colors.text} />
-          <Text style={styles.noticeText}>{activeOfflineNotice}</Text>
+        <View
+          style={[
+            styles.noticeBanner,
+            {
+              gap: spacing.sm,
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              borderRadius: radii.md,
+              paddingHorizontal: spacing.md,
+              paddingVertical: spacing.sm,
+            },
+          ]}
+        >
+          <Feather name="info" size={16} color={colors.accent} />
+          <Text style={[typography.caption, styles.noticeText, { color: colors.textSecondary }]}>
+            {activeOfflineNotice}
+          </Text>
         </View>
       ) : null}
 
       {!isOffline && isTeamsError && fallbackCachedTeams.length > 0 ? (
-        <View style={styles.noticeBanner}>
+        <View
+          style={[
+            styles.noticeBanner,
+            {
+              gap: spacing.sm,
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              borderRadius: radii.md,
+              paddingHorizontal: spacing.md,
+              paddingVertical: spacing.sm,
+            },
+          ]}
+        >
           <Feather name="alert-circle" size={16} color={colors.error} />
-          <Text style={styles.noticeText}>
+          <Text style={[typography.caption, styles.noticeText, { color: colors.textSecondary }]}>
             Live refresh failed — showing previously saved teams. Pull down to retry.
           </Text>
         </View>
       ) : null}
 
-      <View style={styles.leaguesSection}>
+      <View style={{ gap: spacing.md }}>
         <SectionHeader
           title="Featured Leagues"
           subtitle={
@@ -430,27 +465,16 @@ export function HomeScreen({ navigation }: HomeStackScreenProps<'HomeMain'>) {
   const displayName = user?.firstName || user?.fullName || 'Athlete';
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <View style={styles.topBar}>
-        <View style={styles.brandGroup}>
-          <View style={styles.brandBadge}>
-            <Feather name="activity" size={16} color={colors.onAccent} />
-            <Text style={styles.brandText}>PLAYZONE</Text>
-          </View>
-          <Text numberOfLines={1} style={styles.greeting}>
-            Hello, {displayName}
-          </Text>
-        </View>
-
-        <Pressable
-          onPress={() => navigation.navigate('ProfileTab')}
-          accessibilityRole="button"
-          accessibilityLabel="Open profile tab"
-          style={({ pressed }) => [styles.profileButton, pressed && styles.profilePressed]}
-        >
-          <Feather name="user" size={20} color={colors.text} />
-        </Pressable>
-      </View>
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: colors.background }]}
+      edges={['top']}
+    >
+      <AppHeader
+        title={`Hello, ${displayName}`}
+        rightIcon="user"
+        onRightPress={() => navigation.navigate('ProfileTab')}
+        rightAccessibilityLabel="Open profile and theme settings"
+      />
 
       <OfflineBanner />
 
@@ -471,97 +495,19 @@ export function HomeScreen({ navigation }: HomeStackScreenProps<'HomeMain'>) {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.background,
-  },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    backgroundColor: colors.background,
-    gap: spacing.md,
-  },
-  brandGroup: {
-    flex: 1,
-    gap: spacing.xs,
-  },
-  brandBadge: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    backgroundColor: colors.accent,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 4,
-    borderRadius: radii.pill,
-  },
-  brandText: {
-    ...typography.caption,
-    color: colors.onAccent,
-    letterSpacing: 1.3,
-  },
-  greeting: {
-    ...typography.subheading,
-    color: colors.text,
-  },
-  profileButton: {
-    width: layout.minTouchTarget,
-    height: layout.minTouchTarget,
-    borderRadius: radii.pill,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  profilePressed: {
-    backgroundColor: colors.surfaceElevated,
-  },
-  headerSections: {
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.md,
-    gap: spacing.lg,
-  },
-  discoveryIntro: {
-    gap: spacing.xs,
-  },
-  discoveryTitle: {
-    ...typography.heading,
-    color: colors.text,
-  },
-  discoverySubtitle: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
-  },
-  searchGroup: {
-    gap: spacing.sm,
   },
   noticeBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
   },
   noticeText: {
     flex: 1,
-    ...typography.caption,
-    color: colors.textSecondary,
-  },
-  leaguesSection: {
-    gap: spacing.md,
   },
   leaguesListContent: {
     paddingVertical: 2,
   },
   leagueSeparator: {
-    width: spacing.md,
+    width: 12,
   },
 });

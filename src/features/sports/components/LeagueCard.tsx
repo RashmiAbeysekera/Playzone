@@ -1,9 +1,7 @@
 import React, { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors } from '../../../theme/colors';
-import { layout, radii, spacing } from '../../../theme/spacing';
-import { typography } from '../../../theme/typography';
+import { useTheme } from '../../../theme/ThemeProvider';
 import type { League } from '../sportsTypes';
 import { RemoteBadgeImage } from './RemoteBadgeImage';
 
@@ -21,6 +19,9 @@ export const LeagueCard = memo(function LeagueCard({
   selected,
   onSelect,
 }: LeagueCardProps) {
+  const { theme } = useTheme();
+  const { colors, layout, radii, spacing, typography } = theme;
+
   return (
     <Pressable
       onPress={() => onSelect(league)}
@@ -29,7 +30,15 @@ export const LeagueCard = memo(function LeagueCard({
       accessibilityLabel={`${league.name} (${league.sport})`}
       style={({ pressed }) => [
         styles.card,
-        selected && styles.cardSelected,
+        {
+          minHeight: layout.minTouchTarget + 12,
+          gap: spacing.md,
+          backgroundColor: selected ? colors.accentMuted : colors.surface,
+          borderColor: selected ? colors.accent : colors.border,
+          borderRadius: radii.md,
+          paddingHorizontal: spacing.md,
+          paddingVertical: spacing.sm,
+        },
         pressed && styles.cardPressed,
       ]}
     >
@@ -40,13 +49,10 @@ export const LeagueCard = memo(function LeagueCard({
         circular
       />
       <View style={styles.textGroup}>
-        <Text
-          numberOfLines={1}
-          style={[styles.name, selected && styles.nameSelected]}
-        >
+        <Text numberOfLines={1} style={[typography.label, { color: colors.text }]}>
           {league.name}
         </Text>
-        <Text numberOfLines={1} style={styles.sport}>
+        <Text numberOfLines={1} style={[typography.caption, { color: colors.textSecondary }]}>
           {league.sport}
         </Text>
       </View>
@@ -56,22 +62,11 @@ export const LeagueCard = memo(function LeagueCard({
 
 const styles = StyleSheet.create({
   card: {
-    minHeight: layout.minTouchTarget + 12,
     minWidth: 185,
     maxWidth: 230,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  cardSelected: {
-    backgroundColor: colors.accentMuted,
-    borderColor: colors.accent,
   },
   cardPressed: {
     opacity: 0.85,
@@ -79,16 +74,5 @@ const styles = StyleSheet.create({
   textGroup: {
     flex: 1,
     gap: 2,
-  },
-  name: {
-    ...typography.label,
-    color: colors.text,
-  },
-  nameSelected: {
-    color: colors.text,
-  },
-  sport: {
-    ...typography.caption,
-    color: colors.textSecondary,
   },
 });

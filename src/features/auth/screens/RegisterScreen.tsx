@@ -6,9 +6,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { AppButton } from '../../../components/AppButton';
 import { ErrorMessage } from '../../../components/ErrorMessage';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
-import { colors } from '../../../theme/colors';
-import { spacing } from '../../../theme/spacing';
-import { typography } from '../../../theme/typography';
+import { useTheme } from '../../../theme/ThemeProvider';
 import type { AuthStackScreenProps } from '../../../types/navigation';
 import { clearAuthError, registerUser } from '../authSlice';
 import { registerSchema, type RegisterFormValues } from '../authValidation';
@@ -17,11 +15,12 @@ import { AuthScreenContainer } from '../components/AuthScreenContainer';
 
 /**
  * Registration screen submitting to DummyJSON's simulated `/users/add` endpoint.
- * After simulated registration, redirects back to the Login screen.
  */
 export function RegisterScreen({ navigation }: AuthStackScreenProps<'Register'>) {
   const dispatch = useAppDispatch();
   const { isLoading, error } = useAppSelector((state) => state.auth);
+  const { theme } = useTheme();
+  const { colors, spacing, typography } = theme;
 
   const { control, handleSubmit } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
@@ -68,7 +67,9 @@ export function RegisterScreen({ navigation }: AuthStackScreenProps<'Register'>)
       subtitle="Join PLAYZONE to follow teams, fixtures, and live sports updates."
       footer={
         <View style={styles.footerRow}>
-          <Text style={styles.footerText}>Already have an account?</Text>
+          <Text style={[typography.bodySmall, { color: colors.textSecondary }]}>
+            Already have an account?
+          </Text>
           <AppButton
             title="Sign in"
             variant="ghost"
@@ -134,7 +135,7 @@ export function RegisterScreen({ navigation }: AuthStackScreenProps<'Register'>)
         editable={!isLoading}
       />
 
-      <Text style={styles.disclaimer}>
+      <Text style={[typography.caption, { color: colors.textSecondary }]}>
         Note: Registration uses DummyJSON&apos;s simulated /users/add endpoint and does not persist
         a permanent account on the server.
       </Text>
@@ -144,28 +145,17 @@ export function RegisterScreen({ navigation }: AuthStackScreenProps<'Register'>)
         leftIcon="user-plus"
         loading={isLoading}
         onPress={handleSubmit(onSubmit)}
-        style={styles.submitButton}
+        style={{ marginTop: spacing.xs }}
       />
     </AuthScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  disclaimer: {
-    ...typography.caption,
-    color: colors.textSecondary,
-  },
-  submitButton: {
-    marginTop: spacing.xs,
-  },
   footerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     flexWrap: 'wrap',
-  },
-  footerText: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
   },
 });

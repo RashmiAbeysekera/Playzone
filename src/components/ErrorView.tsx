@@ -2,9 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors } from '../theme/colors';
-import { radii, spacing } from '../theme/spacing';
-import { typography } from '../theme/typography';
+import { useTheme } from '../theme/ThemeProvider';
 import { AppButton } from './AppButton';
 
 export interface ErrorViewProps {
@@ -25,20 +23,58 @@ export function ErrorView({
   retryLabel = 'Retry',
   fullScreen = false,
 }: ErrorViewProps) {
+  const { theme } = useTheme();
+  const { colors, radii, spacing, typography } = theme;
+
   return (
-    <View style={[styles.container, fullScreen && styles.fullScreen]} accessibilityRole="alert">
-      <View style={styles.card}>
-        <View style={styles.iconCircle}>
+    <View
+      style={[
+        { paddingVertical: spacing.lg },
+        fullScreen && {
+          flex: 1,
+          backgroundColor: colors.background,
+          justifyContent: 'center',
+          paddingHorizontal: spacing.xl,
+        },
+      ]}
+      accessibilityRole="alert"
+    >
+      <View
+        style={[
+          styles.card,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
+            borderRadius: radii.lg,
+            padding: spacing.xl,
+            gap: spacing.sm,
+          },
+        ]}
+      >
+        <View
+          style={[
+            styles.iconCircle,
+            {
+              backgroundColor: colors.errorSurface,
+              borderRadius: radii.pill,
+              marginBottom: spacing.xs,
+            },
+          ]}
+        >
           <Feather name="alert-triangle" size={22} color={colors.error} />
         </View>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.message}>{message}</Text>
+        <Text style={[typography.subheading, styles.centeredText, { color: colors.text }]}>
+          {title}
+        </Text>
+        <Text style={[typography.bodySmall, styles.centeredText, { color: colors.textSecondary }]}>
+          {message}
+        </Text>
         {onRetry ? (
           <AppButton
             title={retryLabel}
             leftIcon="refresh-cw"
             onPress={onRetry}
-            style={styles.retryButton}
+            style={{ marginTop: spacing.sm, minWidth: 140 }}
           />
         ) : null}
       </View>
@@ -47,45 +83,17 @@ export function ErrorView({
 }
 
 const styles = StyleSheet.create({
-  container: {
-    paddingVertical: spacing.lg,
-  },
-  fullScreen: {
-    flex: 1,
-    backgroundColor: colors.background,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.xl,
-  },
   card: {
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
-    padding: spacing.xl,
     alignItems: 'center',
-    gap: spacing.sm,
   },
   iconCircle: {
     width: 48,
     height: 48,
-    borderRadius: radii.pill,
-    backgroundColor: colors.errorSurface,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.xs,
   },
-  title: {
-    ...typography.subheading,
-    color: colors.text,
+  centeredText: {
     textAlign: 'center',
-  },
-  message: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
-    textAlign: 'center',
-  },
-  retryButton: {
-    marginTop: spacing.sm,
-    minWidth: 140,
   },
 });

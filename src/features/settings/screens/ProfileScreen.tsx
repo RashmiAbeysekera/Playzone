@@ -3,44 +3,168 @@ import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import appJson from '../../../../app.json';
 import { AppButton } from '../../../components/AppButton';
+import { OfflineBanner } from '../../../components/OfflineBanner';
+import { SectionHeader } from '../../../components/SectionHeader';
+import { ThemeToggle } from '../../../components/ThemeToggle';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
-import { colors } from '../../../theme/colors';
-import { radii, spacing } from '../../../theme/spacing';
-import { typography } from '../../../theme/typography';
+import { useTheme } from '../../../theme/ThemeProvider';
 import { logoutUser } from '../../auth/authSlice';
+import { toggleThemeMode } from '../themeSlice';
 
 /**
- * Profile & settings screen showing the authenticated user's details
- * and providing secure logout via SecureStore cleanup.
+ * Profile & settings screen showing the authenticated user's session details,
+ * persistent dark/light theme toggle, application info, and sign-out action.
  */
 export function ProfileScreen() {
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
+  const favouriteCount = useAppSelector((state) => state.favourites.ids.length);
+  const { theme } = useTheme();
+  const { colors, radii, spacing, typography } = theme;
+
+  const initials =
+    [user?.firstName?.[0], user?.lastName?.[0]].filter(Boolean).join('').toUpperCase() ||
+    null;
+
+  const handleToggleTheme = () => {
+    dispatch(toggleThemeMode());
+  };
 
   const handleLogout = () => {
     void dispatch(logoutUser());
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.profileCard}>
-          <View style={styles.avatar}>
-            <Feather name="user" size={28} color={colors.onAccent} />
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: colors.background }]}
+      edges={['bottom']}
+    >
+      <OfflineBanner />
+      <ScrollView
+        contentContainerStyle={{
+          padding: spacing.xl,
+          gap: spacing.lg,
+          paddingBottom: spacing.xxxl,
+        }}
+        showsVerticalScrollIndicator={false}
+      >
+        <View
+          style={[
+            styles.profileCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              borderRadius: radii.lg,
+              padding: spacing.xl,
+              gap: spacing.xs,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.avatar,
+              {
+                backgroundColor: colors.accent,
+                borderRadius: radii.pill,
+                marginBottom: spacing.sm,
+              },
+            ]}
+          >
+            {initials ? (
+              <Text style={[typography.subheading, { color: colors.onAccent }]}>
+                {initials}
+              </Text>
+            ) : (
+              <Feather name="user" size={28} color={colors.onAccent} />
+            )}
           </View>
-          <Text style={styles.name}>{user?.fullName ?? 'PLAYZONE User'}</Text>
-          <Text style={styles.meta}>@{user?.username ?? 'member'}</Text>
-          <Text style={styles.meta}>{user?.email ?? ''}</Text>
+          <Text style={[typography.heading, styles.centeredText, { color: colors.text }]}>
+            {user?.fullName ?? 'PLAYZONE User'}
+          </Text>
+          <Text style={[typography.bodySmall, { color: colors.textSecondary }]}>
+            @{user?.username ?? 'member'}
+          </Text>
+          {user?.email ? (
+            <Text style={[typography.bodySmall, { color: colors.textSecondary }]}>
+              {user.email}
+            </Text>
+          ) : null}
+          <View
+            style={[
+              styles.statsPill,
+              {
+                backgroundColor: colors.accentMuted,
+                borderColor: colors.accent,
+                borderRadius: radii.pill,
+                paddingHorizontal: spacing.md,
+                paddingVertical: spacing.xs,
+                marginTop: spacing.sm,
+                gap: spacing.xs,
+              },
+            ]}
+          >
+            <Feather name="heart" size={14} color={colors.accent} />
+            <Text style={[typography.caption, { color: colors.text }]}>
+              {favouriteCount} {favouriteCount === 1 ? 'Saved Club' : 'Saved Clubs'}
+            </Text>
+          </View>
         </View>
 
-        <View style={styles.infoCard}>
-          <Text style={styles.sectionTitle}>Session & Appearance</Text>
-          <Text style={styles.sectionBody}>
-            Authentication tokens are stored exclusively in Expo SecureStore. Persistent dark/light
-            theme switching will be added in Day 4.
-          </Text>
-          <Text style={styles.indexTag}>Student Index: 234004E</Text>
+        <View style={{ gap: spacing.md }}>
+          <SectionHeader
+            title="Appearance"
+            subtitle="Theme preference is saved locally across restarts and sign-outs"
+          />
+          <ThemeToggle onToggle={handleToggleTheme} />
+        </View>
+
+        <View
+          style={[
+            styles.infoCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              borderRadius: radii.lg,
+              padding: spacing.xl,
+              gap: spacing.sm,
+            },
+          ]}
+        >
+          <SectionHeader title="Application Details" />
+          <View style={styles.metaRow}>
+            <Text style={[typography.bodySmall, { color: colors.textSecondary }]}>
+              App
+            </Text>
+            <Text style={[typography.label, { color: colors.text }]}>
+              {appJson.expo.name} v{appJson.expo.version}
+            </Text>
+          </View>
+          <View style={styles.metaRow}>
+            <Text style={[typography.bodySmall, { color: colors.textSecondary }]}>
+              Student Index
+            </Text>
+            <Text style={[typography.label, { color: colors.text }]}>
+              234004E
+            </Text>
+          </View>
+          <View style={styles.metaRow}>
+            <Text style={[typography.bodySmall, { color: colors.textSecondary }]}>
+              Session Storage
+            </Text>
+            <Text style={[typography.label, { color: colors.text }]}>
+              Expo SecureStore
+            </Text>
+          </View>
+          <View style={styles.metaRow}>
+            <Text style={[typography.bodySmall, { color: colors.textSecondary }]}>
+              Offline Cache
+            </Text>
+            <Text style={[typography.label, { color: colors.text }]}>
+              AsyncStorage + NetInfo
+            </Text>
+          </View>
         </View>
 
         <AppButton
@@ -57,57 +181,32 @@ export function ProfileScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    padding: spacing.xl,
-    gap: spacing.lg,
   },
   profileCard: {
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
-    padding: spacing.xl,
     alignItems: 'center',
-    gap: spacing.xs,
   },
   avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: radii.pill,
-    backgroundColor: colors.accent,
+    width: 68,
+    height: 68,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.sm,
   },
-  name: {
-    ...typography.heading,
-    color: colors.text,
+  centeredText: {
+    textAlign: 'center',
   },
-  meta: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
+  statsPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
   },
   infoCard: {
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
-    padding: spacing.xl,
-    gap: spacing.sm,
   },
-  sectionTitle: {
-    ...typography.subheading,
-    color: colors.text,
-  },
-  sectionBody: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
-  },
-  indexTag: {
-    ...typography.caption,
-    color: colors.text,
-    marginTop: spacing.xs,
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 4,
   },
 });

@@ -10,9 +10,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { colors } from '../theme/colors';
-import { layout, radii, spacing } from '../theme/spacing';
-import { typography } from '../theme/typography';
+import { useTheme } from '../theme/ThemeProvider';
 
 type FeatherIconName = ComponentProps<typeof Feather>['name'];
 
@@ -31,7 +29,7 @@ export interface AppButtonProps {
 
 /**
  * Reusable accessible button enforcing a minimum 48 dp touch target
- * and centralized PLAYZONE design tokens.
+ * and dynamic PLAYZONE theme tokens.
  */
 export function AppButton({
   title,
@@ -43,6 +41,8 @@ export function AppButton({
   style,
   accessibilityLabel,
 }: AppButtonProps) {
+  const { theme } = useTheme();
+  const { colors, layout, radii, spacing, typography } = theme;
   const isDisabled = disabled || loading;
 
   const textColor =
@@ -51,6 +51,31 @@ export function AppButton({
       : variant === 'ghost'
         ? colors.textSecondary
         : colors.text;
+
+  const getContainerColors = (pressed: boolean): ViewStyle => {
+    if (variant === 'primary') {
+      return { backgroundColor: pressed ? colors.accentPressed : colors.accent };
+    }
+    if (variant === 'secondary') {
+      return {
+        backgroundColor: pressed ? colors.elevatedSurface : colors.surface,
+        borderWidth: 1,
+        borderColor: colors.border,
+      };
+    }
+    if (variant === 'outline') {
+      return {
+        backgroundColor: pressed ? colors.surface : 'transparent',
+        borderWidth: 1,
+        borderColor: colors.border,
+      };
+    }
+    return {
+      backgroundColor: 'transparent',
+      paddingHorizontal: spacing.sm,
+      opacity: pressed ? 0.75 : 1,
+    };
+  };
 
   return (
     <Pressable
@@ -61,8 +86,14 @@ export function AppButton({
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       style={({ pressed }) => [
         styles.base,
-        styles[variant],
-        pressed && !isDisabled && styles[`${variant}Pressed`],
+        {
+          minHeight: layout.minTouchTarget,
+          borderRadius: radii.md,
+          paddingHorizontal: spacing.lg,
+          paddingVertical: spacing.md,
+          gap: spacing.sm,
+        },
+        getContainerColors(pressed && !isDisabled),
         isDisabled && styles.disabled,
         style,
       ]}
@@ -72,7 +103,7 @@ export function AppButton({
       ) : (
         <>
           {leftIcon ? <Feather name={leftIcon} size={18} color={textColor} /> : null}
-          <Text style={[styles.label, { color: textColor }]}>{title}</Text>
+          <Text style={[typography.button, { color: textColor }]}>{title}</Text>
         </>
       )}
     </Pressable>
@@ -81,48 +112,11 @@ export function AppButton({
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: layout.minTouchTarget,
-    borderRadius: radii.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.sm,
-  },
-  primary: {
-    backgroundColor: colors.accent,
-  },
-  primaryPressed: {
-    backgroundColor: colors.accentPressed,
-  },
-  secondary: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  secondaryPressed: {
-    backgroundColor: colors.surfaceElevated,
-  },
-  outline: {
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  outlinePressed: {
-    backgroundColor: colors.surface,
-  },
-  ghost: {
-    backgroundColor: 'transparent',
-    paddingHorizontal: spacing.sm,
-  },
-  ghostPressed: {
-    opacity: 0.75,
   },
   disabled: {
     opacity: 0.55,
-  },
-  label: {
-    ...typography.button,
   },
 });

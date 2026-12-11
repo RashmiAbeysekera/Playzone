@@ -6,8 +6,7 @@ import { EmptyState } from '../../../components/EmptyState';
 import { OfflineBanner } from '../../../components/OfflineBanner';
 import { SectionHeader } from '../../../components/SectionHeader';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
-import { colors } from '../../../theme/colors';
-import { spacing } from '../../../theme/spacing';
+import { useTheme } from '../../../theme/ThemeProvider';
 import type { MainTabScreenProps } from '../../../types/navigation';
 import { TeamList } from '../../sports/components/TeamList';
 import type { Team } from '../../sports/sportsTypes';
@@ -19,10 +18,12 @@ import {
 
 /**
  * Displays persisted favourite teams stored in Redux + AsyncStorage.
- * Works fully offline and reuses TeamList / TeamCard.
+ * Works offline and updates immediately when dark/light theme changes.
  */
 export function FavouritesScreen({ navigation }: MainTabScreenProps<'FavouritesTab'>) {
   const dispatch = useAppDispatch();
+  const { theme } = useTheme();
+  const { colors, spacing } = theme;
   const favouriteTeams = useAppSelector(selectFavouriteTeams);
   const favouriteIds = useAppSelector(selectFavouriteIds);
 
@@ -48,7 +49,7 @@ export function FavouritesScreen({ navigation }: MainTabScreenProps<'FavouritesT
   }, [navigation]);
 
   const listHeader = (
-    <View style={styles.header}>
+    <View style={{ paddingTop: spacing.lg, paddingBottom: spacing.md }}>
       <SectionHeader
         title="Saved Clubs"
         subtitle={`${favouriteTeams.length} ${favouriteTeams.length === 1 ? 'team' : 'teams'} saved offline`}
@@ -57,7 +58,7 @@ export function FavouritesScreen({ navigation }: MainTabScreenProps<'FavouritesT
   );
 
   const emptyComponent = (
-    <View style={styles.emptyContainer}>
+    <View style={{ paddingTop: spacing.lg }}>
       <EmptyState
         icon="heart"
         title="No favourite teams yet"
@@ -69,7 +70,10 @@ export function FavouritesScreen({ navigation }: MainTabScreenProps<'FavouritesT
   );
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: colors.background }]}
+      edges={['bottom']}
+    >
       <OfflineBanner />
       <TeamList
         teams={favouriteTeams}
@@ -86,13 +90,5 @@ export function FavouritesScreen({ navigation }: MainTabScreenProps<'FavouritesT
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.background,
-  },
-  header: {
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.md,
-  },
-  emptyContainer: {
-    paddingTop: spacing.lg,
   },
 });

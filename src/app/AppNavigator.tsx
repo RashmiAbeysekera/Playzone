@@ -1,41 +1,38 @@
-import { DarkTheme, NavigationContainer, type Theme } from '@react-navigation/native';
-import React, { useEffect } from 'react';
+import {
+  DarkTheme,
+  DefaultTheme,
+  NavigationContainer,
+  type Theme,
+} from '@react-navigation/native';
+import { StatusBar } from 'expo-status-bar';
+import React, { useEffect, useMemo } from 'react';
 
 import { LoadingIndicator } from '../components/LoadingIndicator';
 import { restoreSession } from '../features/auth/authSlice';
 import { hydrateFavourites } from '../features/favourites/favouritesSlice';
+import { hydrateTheme } from '../features/settings/themeSlice';
 import { hydrateOfflineState, setNetworkStatus } from '../features/sports/offlineSlice';
 import { subscribeToNetworkStatus } from '../services/network';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { colors } from '../theme/colors';
+import { useTheme } from '../theme/ThemeProvider';
 import { AuthNavigator } from './AuthNavigator';
 import { MainNavigator } from './MainNavigator';
 
-const navigationTheme: Theme = {
-  ...DarkTheme,
-  colors: {
-    ...DarkTheme.colors,
-    primary: colors.accent,
-    background: colors.background,
-    card: colors.surface,
-    text: colors.text,
-    border: colors.border,
-    notification: colors.accent,
-  },
-};
-
 /**
  * Root application navigator.
- * Hydrates SecureStore session, AsyncStorage caches/favourites, and subscribes
- * centrally to NetInfo before switching between AuthNavigator and MainNavigator.
+ * Hydrates theme preference, SecureStore session, AsyncStorage caches/favourites,
+ * and NetInfo connectivity before rendering the navigation tree.
  */
 export function AppNavigator() {
   const dispatch = useAppDispatch();
+  const { theme, isDark } = useTheme();
   const { isAuthenticated, isRestoringSession } = useAppSelector((state) => state.auth);
   const isFavouritesHydrated = useAppSelector((state) => state.favourites.isHydrated);
   const isCacheHydrated = useAppSelector((state) => state.offline.isCacheHydrated);
+  const isThemeHydrated = useAppSelector((state) => state.theme.isHydrated);
 
   useEffect(() => {
+    void dispatch(hydrateTheme());
     void dispatch(restoreSession());
     void dispatch(hydrateFavourites());
     void dispatch(hydrateOfflineState());
@@ -47,13 +44,37 @@ export function AppNavigator() {
     return unsubscribe;
   }, [dispatch]);
 
-  if (isRestoringSession || !isFavouritesHydrated || !isCacheHydrated) {
-    return <LoadingIndicator fullScreen message="Preparing PLAYZONE..." />;
+  const navigationTheme = useMemo<Theme>(() => {
+    const base = isDark ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        primary: theme.colors.accent,
+        background: theme.colors.background,
+        card: theme.colors.surface,
+        text: theme.colors.text,
+        border: theme.colors.border,
+        notification: theme.colors.accent,
+      },
+    };
+  }, [isDark, theme]);
+
+  if (isRestoringSession || !isFavouritesHydrated || !isCacheHydrated || !isThemeHydrated) {
+    return (
+      <>
+        <StatusBar style={isDark ? 'light' : 'dark'} />
+        <LoadingIndicator fullScreen message="Preparing PLAYZONE..." />
+      </>
+    );
   }
 
   return (
-    <NavigationContainer theme={navigationTheme}>
-      {isAuthenticated ? <MainNavigator /> : <AuthNavigator />}
-    </NavigationContainer>
+    <>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <NavigationContainer theme={navigationTheme}>
+        {isAuthenticated ? <MainNavigator /> : <AuthNavigator />}
+      </NavigationContainer>
+    </>
   );
 }

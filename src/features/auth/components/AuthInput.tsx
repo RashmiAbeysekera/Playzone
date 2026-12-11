@@ -9,8 +9,7 @@ import {
 import { Pressable, StyleSheet } from 'react-native';
 
 import { AppInput, type AppInputProps } from '../../../components/AppInput';
-import { colors } from '../../../theme/colors';
-import { layout } from '../../../theme/spacing';
+import { useTheme } from '../../../theme/ThemeProvider';
 
 export interface AuthInputProps<TFieldValues extends FieldValues>
   extends Omit<AppInputProps, 'value' | 'onChangeText' | 'onBlur' | 'error'> {
@@ -29,6 +28,7 @@ export function AuthInput<TFieldValues extends FieldValues>({
   isPassword = false,
   ...inputProps
 }: AuthInputProps<TFieldValues>) {
+  const { theme } = useTheme();
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
 
   const toggleButton = isPassword ? (
@@ -37,12 +37,18 @@ export function AuthInput<TFieldValues extends FieldValues>({
       accessibilityRole="button"
       accessibilityLabel={isPasswordVisible ? 'Hide password' : 'Show password'}
       hitSlop={4}
-      style={styles.toggleButton}
+      style={[
+        styles.toggleButton,
+        {
+          width: theme.layout.minTouchTarget,
+          height: theme.layout.minTouchTarget,
+        },
+      ]}
     >
       <Feather
         name={isPasswordVisible ? 'eye-off' : 'eye'}
         size={18}
-        color={colors.textSecondary}
+        color={theme.colors.textSecondary}
       />
     </Pressable>
   ) : undefined;
@@ -68,8 +74,6 @@ export function AuthInput<TFieldValues extends FieldValues>({
 
 const styles = StyleSheet.create({
   toggleButton: {
-    width: layout.minTouchTarget,
-    height: layout.minTouchTarget,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -11,9 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors } from '../../../theme/colors';
-import { layout, radii, spacing } from '../../../theme/spacing';
-import { typography } from '../../../theme/typography';
+import { useTheme } from '../../../theme/ThemeProvider';
 
 export interface AuthScreenContainerProps {
   title: string;
@@ -24,7 +22,7 @@ export interface AuthScreenContainerProps {
 
 /**
  * Shared responsive, keyboard-aware container for Login and Register screens.
- * Keeps PLAYZONE branding, safe-area padding, and scroll behavior consistent.
+ * Dynamically adapts to the active PLAYZONE dark or light theme.
  */
 export function AuthScreenContainer({
   title,
@@ -32,28 +30,71 @@ export function AuthScreenContainer({
   children,
   footer,
 }: AuthScreenContainerProps) {
+  const { theme } = useTheme();
+  const { colors, layout, radii, spacing, typography } = theme;
+
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[
+            styles.scrollContent,
+            {
+              paddingHorizontal: layout.screenPaddingHorizontal,
+              paddingVertical: spacing.xxl,
+            },
+          ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.inner}>
-            <View style={styles.brandSection}>
-              <View style={styles.brandBadge}>
+          <View style={[styles.inner, { maxWidth: layout.maxFormWidth, gap: spacing.xl }]}>
+            <View style={{ gap: spacing.sm }}>
+              <View
+                style={[
+                  styles.brandBadge,
+                  {
+                    gap: spacing.sm,
+                    backgroundColor: colors.accent,
+                    paddingHorizontal: spacing.md,
+                    paddingVertical: spacing.xs,
+                    borderRadius: radii.pill,
+                    marginBottom: spacing.xs,
+                  },
+                ]}
+              >
                 <Feather name="activity" size={20} color={colors.onAccent} />
-                <Text style={styles.brandName}>PLAYZONE</Text>
+                <Text
+                  style={[
+                    typography.label,
+                    { color: colors.onAccent, letterSpacing: 1.5 },
+                  ]}
+                >
+                  PLAYZONE
+                </Text>
               </View>
-              <Text style={styles.title}>{title}</Text>
-              <Text style={styles.subtitle}>{subtitle}</Text>
+              <Text style={[typography.heading, { color: colors.text }]}>{title}</Text>
+              <Text style={[typography.bodySmall, { color: colors.textSecondary }]}>
+                {subtitle}
+              </Text>
             </View>
 
-            <View style={styles.card}>{children}</View>
+            <View
+              style={[
+                styles.card,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                  borderRadius: radii.lg,
+                  padding: spacing.xl,
+                  gap: spacing.base,
+                },
+              ]}
+            >
+              {children}
+            </View>
 
             {footer ? <View style={styles.footer}>{footer}</View> : null}
           </View>
@@ -64,59 +105,24 @@ export function AuthScreenContainer({
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
   flex: {
     flex: 1,
   },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
-    paddingHorizontal: layout.screenPaddingHorizontal,
-    paddingVertical: spacing.xxl,
   },
   inner: {
     width: '100%',
-    maxWidth: layout.maxFormWidth,
     alignSelf: 'center',
-    gap: spacing.xl,
-  },
-  brandSection: {
-    gap: spacing.sm,
   },
   brandBadge: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.accent,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radii.pill,
-    marginBottom: spacing.xs,
-  },
-  brandName: {
-    ...typography.label,
-    color: colors.onAccent,
-    letterSpacing: 1.5,
-  },
-  title: {
-    ...typography.heading,
-    color: colors.text,
-  },
-  subtitle: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
   },
   card: {
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
-    padding: spacing.xl,
-    gap: spacing.base,
   },
   footer: {
     alignItems: 'center',

@@ -3,9 +3,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useAppSelector } from '../store/hooks';
-import { colors } from '../theme/colors';
-import { spacing } from '../theme/spacing';
-import { typography } from '../theme/typography';
+import { useTheme } from '../theme/ThemeProvider';
 
 /**
  * Displays a persistent status banner across main screens whenever NetInfo
@@ -13,15 +11,29 @@ import { typography } from '../theme/typography';
  */
 export function OfflineBanner() {
   const networkStatus = useAppSelector((state) => state.offline.networkStatus);
+  const { theme } = useTheme();
+  const { colors, spacing, typography } = theme;
 
   if (networkStatus !== 'disconnected') {
     return null;
   }
 
   return (
-    <View style={styles.banner} accessibilityRole="alert" accessibilityLiveRegion="polite">
+    <View
+      style={[
+        styles.banner,
+        {
+          backgroundColor: colors.accent,
+          paddingHorizontal: spacing.base,
+          paddingVertical: spacing.sm,
+          gap: spacing.sm,
+        },
+      ]}
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+    >
       <Feather name="wifi-off" size={16} color={colors.onAccent} style={styles.icon} />
-      <Text style={styles.text}>
+      <Text style={[typography.caption, styles.text, { color: colors.onAccent }]}>
         You&apos;re offline – Showing previously saved sports data.
       </Text>
     </View>
@@ -33,17 +45,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.accent,
-    paddingHorizontal: spacing.base,
-    paddingVertical: spacing.sm,
-    gap: spacing.sm,
   },
   icon: {
     flexShrink: 0,
   },
   text: {
     flexShrink: 1,
-    ...typography.caption,
-    color: colors.onAccent,
   },
 });

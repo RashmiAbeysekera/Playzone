@@ -3,9 +3,7 @@ import type { ComponentProps } from 'react';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors } from '../theme/colors';
-import { radii, spacing } from '../theme/spacing';
-import { typography } from '../theme/typography';
+import { useTheme } from '../theme/ThemeProvider';
 import { AppButton } from './AppButton';
 
 type FeatherIconName = ComponentProps<typeof Feather>['name'];
@@ -28,19 +26,46 @@ export function EmptyState({
   actionLabel,
   onAction,
 }: EmptyStateProps) {
+  const { theme } = useTheme();
+  const { colors, radii, spacing, typography } = theme;
+
   return (
-    <View style={styles.card}>
-      <View style={styles.iconCircle}>
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+          borderRadius: radii.lg,
+          padding: spacing.xl,
+          gap: spacing.sm,
+        },
+      ]}
+    >
+      <View
+        style={[
+          styles.iconCircle,
+          {
+            backgroundColor: colors.elevatedSurface,
+            borderRadius: radii.pill,
+            marginBottom: spacing.xs,
+          },
+        ]}
+      >
         <Feather name={icon} size={22} color={colors.textSecondary} />
       </View>
-      <Text style={styles.title}>{title}</Text>
-      <Text style={styles.description}>{description}</Text>
+      <Text style={[typography.subheading, styles.centeredText, { color: colors.text }]}>
+        {title}
+      </Text>
+      <Text style={[typography.bodySmall, styles.centeredText, { color: colors.textSecondary }]}>
+        {description}
+      </Text>
       {actionLabel && onAction ? (
         <AppButton
           title={actionLabel}
           variant="secondary"
           onPress={onAction}
-          style={styles.button}
+          style={{ marginTop: spacing.sm }}
         />
       ) : null}
     </View>
@@ -49,34 +74,16 @@ export function EmptyState({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
-    padding: spacing.xl,
     alignItems: 'center',
-    gap: spacing.sm,
   },
   iconCircle: {
     width: 48,
     height: 48,
-    borderRadius: radii.pill,
-    backgroundColor: colors.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.xs,
   },
-  title: {
-    ...typography.subheading,
-    color: colors.text,
+  centeredText: {
     textAlign: 'center',
-  },
-  description: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
-    textAlign: 'center',
-  },
-  button: {
-    marginTop: spacing.sm,
   },
 });

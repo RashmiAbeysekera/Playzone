@@ -7,8 +7,7 @@ import {
   type ListRenderItemInfo,
 } from 'react-native';
 
-import { colors } from '../../../theme/colors';
-import { spacing } from '../../../theme/spacing';
+import { useTheme } from '../../../theme/ThemeProvider';
 import type { Team } from '../sportsTypes';
 import { TeamCard } from './TeamCard';
 
@@ -41,6 +40,9 @@ export function TeamList({
   refreshing = false,
   onRefresh,
 }: TeamListProps) {
+  const { theme } = useTheme();
+  const { colors, spacing } = theme;
+
   const renderItem = useCallback(
     ({ item }: ListRenderItemInfo<Team>) => (
       <TeamCard
@@ -63,7 +65,13 @@ export function TeamList({
       ListHeaderComponent={ListHeaderComponent}
       ListEmptyComponent={ListEmptyComponent}
       ItemSeparatorComponent={TeamSeparator}
-      contentContainerStyle={styles.contentContainer}
+      contentContainerStyle={[
+        styles.contentContainer,
+        {
+          paddingHorizontal: spacing.xl,
+          paddingBottom: spacing.xxl,
+        },
+      ]}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       initialNumToRender={10}
@@ -85,11 +93,9 @@ export function TeamList({
 
 const styles = StyleSheet.create({
   contentContainer: {
-    paddingHorizontal: spacing.xl,
-    paddingBottom: spacing.xxl,
     flexGrow: 1,
   },
   separator: {
-    height: spacing.md,
+    height: 12,
   },
 });
