@@ -1,31 +1,84 @@
-import Feather from '@expo/vector-icons/Feather';
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useCallback } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { EmptyState } from '../../../components/EmptyState';
+import { OfflineBanner } from '../../../components/OfflineBanner';
+import { SectionHeader } from '../../../components/SectionHeader';
+import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { colors } from '../../../theme/colors';
-import { radii, spacing } from '../../../theme/spacing';
-import { typography } from '../../../theme/typography';
+import { spacing } from '../../../theme/spacing';
+import type { MainTabScreenProps } from '../../../types/navigation';
+import { TeamList } from '../../sports/components/TeamList';
+import type { Team } from '../../sports/sportsTypes';
+import {
+  removeFavouriteTeam,
+  selectFavouriteIds,
+  selectFavouriteTeams,
+} from '../favouritesSlice';
 
 /**
- * Day 1 Favourites placeholder screen.
- * Offline-first favourites persistence will be implemented in Day 3.
+ * Displays persisted favourite teams stored in Redux + AsyncStorage.
+ * Works fully offline and reuses TeamList / TeamCard.
  */
-export function FavouritesScreen() {
+export function FavouritesScreen({ navigation }: MainTabScreenProps<'FavouritesTab'>) {
+  const dispatch = useAppDispatch();
+  const favouriteTeams = useAppSelector(selectFavouriteTeams);
+  const favouriteIds = useAppSelector(selectFavouriteIds);
+
+  const handleOpenTeam = useCallback(
+    (teamId: string) => {
+      navigation.navigate('HomeTab', {
+        screen: 'TeamDetails',
+        params: { teamId },
+      });
+    },
+    [navigation]
+  );
+
+  const handleRemoveFavourite = useCallback(
+    (team: Team) => {
+      dispatch(removeFavouriteTeam(team.id));
+    },
+    [dispatch]
+  );
+
+  const handleDiscoverTeams = useCallback(() => {
+    navigation.navigate('HomeTab', { screen: 'HomeMain' });
+  }, [navigation]);
+
+  const listHeader = (
+    <View style={styles.header}>
+      <SectionHeader
+        title="Saved Clubs"
+        subtitle={`${favouriteTeams.length} ${favouriteTeams.length === 1 ? 'team' : 'teams'} saved offline`}
+      />
+    </View>
+  );
+
+  const emptyComponent = (
+    <View style={styles.emptyContainer}>
+      <EmptyState
+        icon="heart"
+        title="No favourite teams yet"
+        description="Tap the heart icon on any club in Home or Team Details to keep it available here even when offline."
+        actionLabel="Discover Teams"
+        onAction={handleDiscoverTeams}
+      />
+    </View>
+  );
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['bottom']}>
-      <View style={styles.container}>
-        <View style={styles.card}>
-          <View style={styles.iconCircle}>
-            <Feather name="heart" size={24} color={colors.accent} />
-          </View>
-          <Text style={styles.title}>Favourites</Text>
-          <Text style={styles.body}>
-            Your saved teams will appear here. Offline-first favourites storage with AsyncStorage
-            will be implemented in Day 3.
-          </Text>
-        </View>
-      </View>
+      <OfflineBanner />
+      <TeamList
+        teams={favouriteTeams}
+        favouriteIds={favouriteIds}
+        onSelectTeam={handleOpenTeam}
+        onToggleFavourite={handleRemoveFavourite}
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={emptyComponent}
+      />
     </SafeAreaView>
   );
 }
@@ -35,35 +88,11 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  container: {
-    flex: 1,
-    padding: spacing.xl,
-    justifyContent: 'center',
+  header: {
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.md,
   },
-  card: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
-    padding: spacing.xl,
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  iconCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: radii.pill,
-    backgroundColor: colors.accentMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    ...typography.heading,
-    color: colors.text,
-  },
-  body: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
-    textAlign: 'center',
+  emptyContainer: {
+    paddingTop: spacing.lg,
   },
 });

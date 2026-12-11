@@ -3,6 +3,9 @@ import React, { useEffect } from 'react';
 
 import { LoadingIndicator } from '../components/LoadingIndicator';
 import { restoreSession } from '../features/auth/authSlice';
+import { hydrateFavourites } from '../features/favourites/favouritesSlice';
+import { hydrateOfflineState, setNetworkStatus } from '../features/sports/offlineSlice';
+import { subscribeToNetworkStatus } from '../services/network';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { colors } from '../theme/colors';
 import { AuthNavigator } from './AuthNavigator';
@@ -23,19 +26,29 @@ const navigationTheme: Theme = {
 
 /**
  * Root application navigator.
- * Restores any persisted SecureStore session on startup and switches conditionally
- * between the unauthenticated AuthNavigator and authenticated MainNavigator.
+ * Hydrates SecureStore session, AsyncStorage caches/favourites, and subscribes
+ * centrally to NetInfo before switching between AuthNavigator and MainNavigator.
  */
 export function AppNavigator() {
   const dispatch = useAppDispatch();
   const { isAuthenticated, isRestoringSession } = useAppSelector((state) => state.auth);
+  const isFavouritesHydrated = useAppSelector((state) => state.favourites.isHydrated);
+  const isCacheHydrated = useAppSelector((state) => state.offline.isCacheHydrated);
 
   useEffect(() => {
     void dispatch(restoreSession());
+    void dispatch(hydrateFavourites());
+    void dispatch(hydrateOfflineState());
+
+    const unsubscribe = subscribeToNetworkStatus((status) => {
+      dispatch(setNetworkStatus(status));
+    });
+
+    return unsubscribe;
   }, [dispatch]);
 
-  if (isRestoringSession) {
-    return <LoadingIndicator fullScreen message="Restoring your session..." />;
+  if (isRestoringSession || !isFavouritesHydrated || !isCacheHydrated) {
+    return <LoadingIndicator fullScreen message="Preparing PLAYZONE..." />;
   }
 
   return (

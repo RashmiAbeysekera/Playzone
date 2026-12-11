@@ -1,6 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import type { ComponentProps } from 'react';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Image,
   RefreshControl,
@@ -15,11 +15,17 @@ import { AppButton } from '../../../components/AppButton';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorView } from '../../../components/ErrorView';
 import { LoadingIndicator } from '../../../components/LoadingIndicator';
+import { OfflineBanner } from '../../../components/OfflineBanner';
 import { SectionHeader } from '../../../components/SectionHeader';
+import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { colors } from '../../../theme/colors';
 import { radii, spacing } from '../../../theme/spacing';
 import { typography } from '../../../theme/typography';
 import type { HomeStackScreenProps } from '../../../types/navigation';
+import {
+  selectIsTeamFavourite,
+  toggleFavouriteTeam,
+} from '../../favourites/favouritesSlice';
 import { PlayerCard } from '../components/PlayerCard';
 import { RemoteBadgeImage } from '../components/RemoteBadgeImage';
 import {
@@ -49,33 +55,84 @@ function FactItem({ icon, label, value }: FactItemProps) {
 }
 
 /**
- * Team details screen displaying full club metadata and squad players fetched via RTK Query
- * using strictly the `teamId` route parameter.
+ * Team details screen backed by RTK Query + Redux offline cache + persisted favourites.
+ * Receives strictly `teamId` via route parameters.
  */
 export function TeamDetailsScreen({
   route,
   navigation,
 }: HomeStackScreenProps<'TeamDetails'>) {
   const { teamId } = route.params;
+  const dispatch = useAppDispatch();
   const [failedBannerUri, setFailedBannerUri] = useState<string | null>(null);
-  const [isFavouritePreview, setIsFavouritePreview] = useState(false);
+
+  const isFavourite = useAppSelector((state) => selectIsTeamFavourite(state, teamId));
+  const favouriteTeam = useAppSelector((state) => state.favourites.entities[teamId]);
+  const {
+    networkStatus,
+    reconnectSignal,
+    teamDetailsById,
+    teamsByLeague,
+    lastTeamList,
+    playersByTeamId,
+  } = useAppSelector((state) => state.offline);
+
+  const isOffline = networkStatus === 'disconnected';
+  const lastHandledReconnectRef = useRef(reconnectSignal);
 
   const {
-    data: team,
+    data: apiTeam,
     isLoading: isTeamLoading,
     isFetching: isTeamFetching,
     isError: isTeamError,
     error: teamError,
     refetch: refetchTeam,
-  } = useGetTeamByIdQuery(teamId);
+  } = useGetTeamByIdQuery(teamId, {
+    skip: isOffline,
+  });
 
   const {
-    data: players = [],
+    data: apiPlayers = [],
     isLoading: isPlayersLoading,
     isError: isPlayersError,
     error: playersError,
     refetch: refetchPlayers,
-  } = useGetPlayersByTeamQuery(teamId);
+  } = useGetPlayersByTeamQuery(teamId, {
+    skip: isOffline,
+  });
+
+  const cachedDetail = teamDetailsById[teamId];
+
+  const fallbackTeamFromLists = useMemo(() => {
+    if (favouriteTeam) {
+      return favouriteTeam;
+    }
+    if (lastTeamList) {
+      const found = lastTeamList.teams.find((item) => item.id === teamId);
+      if (found) {
+        return found;
+      }
+    }
+    for (const entry of Object.values(teamsByLeague)) {
+      const found = entry.teams.find((item) => item.id === teamId);
+      if (found) {
+        return found;
+      }
+    }
+    return null;
+  }, [favouriteTeam, lastTeamList, teamId, teamsByLeague]);
+
+  const team = apiTeam ?? cachedDetail?.team ?? fallbackTeamFromLists;
+
+  const players = useMemo(() => {
+    if (apiPlayers.length > 0) {
+      return apiPlayers;
+    }
+    if (cachedDetail?.players?.length) {
+      return cachedDetail.players;
+    }
+    return playersByTeamId[teamId] ?? [];
+  }, [apiPlayers, cachedDetail?.players, playersByTeamId, teamId]);
 
   useEffect(() => {
     if (team?.name) {
@@ -83,16 +140,38 @@ export function TeamDetailsScreen({
     }
   }, [navigation, team?.name]);
 
-  const handleRefresh = useCallback(() => {
+  useEffect(() => {
+    if (networkStatus !== 'connected') {
+      return;
+    }
+    if (reconnectSignal === lastHandledReconnectRef.current) {
+      return;
+    }
+    lastHandledReconnectRef.current = reconnectSignal;
     void refetchTeam();
     void refetchPlayers();
-  }, [refetchPlayers, refetchTeam]);
+  }, [networkStatus, reconnectSignal, refetchPlayers, refetchTeam]);
 
-  if (isTeamLoading) {
+  const handleRefresh = useCallback(() => {
+    if (isOffline) {
+      return;
+    }
+    void refetchTeam();
+    void refetchPlayers();
+  }, [isOffline, refetchPlayers, refetchTeam]);
+
+  const handleToggleFavourite = useCallback(() => {
+    if (!team) {
+      return;
+    }
+    dispatch(toggleFavouriteTeam(team));
+  }, [dispatch, team]);
+
+  if (!isOffline && isTeamLoading && !team) {
     return <LoadingIndicator fullScreen message="Loading team details..." />;
   }
 
-  if (isTeamError) {
+  if (!isOffline && isTeamError && !team) {
     return (
       <ErrorView
         fullScreen
@@ -106,11 +185,16 @@ export function TeamDetailsScreen({
   if (!team) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+        <OfflineBanner />
         <View style={styles.emptyWrapper}>
           <EmptyState
-            icon="shield"
-            title="Team not found"
-            description={`No team details were returned for ID ${teamId}.`}
+            icon={isOffline ? 'wifi-off' : 'shield'}
+            title={isOffline ? 'Team not cached offline' : 'Team not found'}
+            description={
+              isOffline
+                ? 'This team has not been saved locally yet. Connect to the internet to load its profile.'
+                : `No team details were returned for ID ${teamId}.`
+            }
             actionLabel="Go back"
             onAction={() => navigation.goBack()}
           />
@@ -129,12 +213,13 @@ export function TeamDetailsScreen({
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+      <OfflineBanner />
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
-            refreshing={isTeamFetching && !isTeamLoading}
+            refreshing={!isOffline && isTeamFetching && !isTeamLoading}
             onRefresh={handleRefresh}
             tintColor={colors.accent}
             colors={[colors.accent]}
@@ -160,15 +245,12 @@ export function TeamDetailsScreen({
           </View>
 
           <AppButton
-            title={isFavouritePreview ? 'Favourited (Day 3 Preview)' : 'Add to Favourites'}
+            title={isFavourite ? 'Remove from Favourites' : 'Add to Favourites'}
             leftIcon="heart"
-            variant={isFavouritePreview ? 'primary' : 'secondary'}
-            onPress={() => setIsFavouritePreview((prev) => !prev)}
+            variant={isFavourite ? 'primary' : 'secondary'}
+            onPress={handleToggleFavourite}
             style={styles.favouriteButton}
           />
-          <Text style={styles.day3Hint}>
-            Offline favourite persistence will be enabled in Day 3.
-          </Text>
         </View>
 
         <View style={styles.factsGrid}>
@@ -190,14 +272,16 @@ export function TeamDetailsScreen({
             title="Squad & Key Personnel"
             subtitle={
               players.length > 0
-                ? `${players.length} profiles from TheSportsDB free tier`
-                : 'Provided by TheSportsDB where supported'
+                ? `${players.length} profiles from TheSportsDB`
+                : isOffline
+                  ? 'Cached squad view'
+                  : 'Provided by TheSportsDB where supported'
             }
           />
 
-          {isPlayersLoading ? (
+          {!isOffline && isPlayersLoading && players.length === 0 ? (
             <LoadingIndicator message="Loading squad..." />
-          ) : isPlayersError ? (
+          ) : !isOffline && isPlayersError && players.length === 0 ? (
             <ErrorView
               title="Could not load players"
               message={getSportsErrorMessage(playersError)}
@@ -205,9 +289,13 @@ export function TeamDetailsScreen({
             />
           ) : players.length === 0 ? (
             <EmptyState
-              icon="users"
-              title="No squad data available"
-              description="TheSportsDB free tier did not return player profiles for this team."
+              icon={isOffline ? 'wifi-off' : 'users'}
+              title={isOffline ? 'Squad not cached offline' : 'No squad data available'}
+              description={
+                isOffline
+                  ? 'Squad members are cached once loaded online. Reconnect to view player profiles.'
+                  : 'TheSportsDB free tier did not return player profiles for this team.'
+              }
             />
           ) : (
             <View style={styles.playerList}>
@@ -270,11 +358,6 @@ const styles = StyleSheet.create({
   },
   favouriteButton: {
     alignSelf: 'stretch',
-  },
-  day3Hint: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    textAlign: 'center',
   },
   factsGrid: {
     flexDirection: 'row',
