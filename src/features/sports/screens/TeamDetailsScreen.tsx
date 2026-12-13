@@ -100,6 +100,7 @@ export function TeamDetailsScreen({
     data: apiTeam,
     isLoading: isTeamLoading,
     isFetching: isTeamFetching,
+    isUninitialized: isTeamUninitialized,
     isError: isTeamError,
     error: teamError,
     refetch: refetchTeam,
@@ -110,6 +111,7 @@ export function TeamDetailsScreen({
   const {
     data: apiPlayers = [],
     isLoading: isPlayersLoading,
+    isUninitialized: isPlayersUninitialized,
     isError: isPlayersError,
     error: playersError,
     refetch: refetchPlayers,
@@ -164,9 +166,20 @@ export function TeamDetailsScreen({
       return;
     }
     lastHandledReconnectRef.current = reconnectSignal;
-    void refetchTeam();
-    void refetchPlayers();
-  }, [networkStatus, reconnectSignal, refetchPlayers, refetchTeam]);
+    if (!isTeamUninitialized) {
+      void refetchTeam();
+    }
+    if (!isPlayersUninitialized) {
+      void refetchPlayers();
+    }
+  }, [
+    isPlayersUninitialized,
+    isTeamUninitialized,
+    networkStatus,
+    reconnectSignal,
+    refetchPlayers,
+    refetchTeam,
+  ]);
 
   const handleRefresh = useCallback(() => {
     if (isOffline) {

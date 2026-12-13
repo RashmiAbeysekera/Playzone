@@ -81,6 +81,7 @@ export function HomeScreen({ navigation }: HomeStackScreenProps<'HomeMain'>) {
   const {
     data: apiLeagues = [],
     isLoading: isLeaguesLoading,
+    isUninitialized: isLeaguesUninitialized,
     isError: isLeaguesError,
     error: leaguesError,
     refetch: refetchLeagues,
@@ -102,6 +103,7 @@ export function HomeScreen({ navigation }: HomeStackScreenProps<'HomeMain'>) {
     data: apiTeams = [],
     isLoading: isTeamsLoading,
     isFetching: isTeamsFetching,
+    isUninitialized: isTeamsUninitialized,
     isError: isTeamsError,
     error: teamsError,
     refetch: refetchTeams,
@@ -171,15 +173,17 @@ export function HomeScreen({ navigation }: HomeStackScreenProps<'HomeMain'>) {
 
     lastHandledReconnectRef.current = reconnectSignal;
 
-    if (apiLeagues.length === 0) {
+    if (apiLeagues.length === 0 && !isLeaguesUninitialized) {
       void refetchLeagues();
     }
-    if (activeLeagueId) {
+    if (activeLeagueId && !isTeamsUninitialized) {
       void refetchTeams();
     }
   }, [
     activeLeagueId,
     apiLeagues.length,
+    isLeaguesUninitialized,
+    isTeamsUninitialized,
     networkStatus,
     reconnectSignal,
     refetchLeagues,
